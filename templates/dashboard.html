@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Hadaf College{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-page">
+
+    <section class="dashboard-welcome">
+        <div>
+            <span class="dashboard-eyebrow">HADAF COLLEGE PORTAL</span>
+            <h1>Welcome, {{ current_user.full_name }}!</h1>
+            <p>
+                Manage your college Lost & Found activities
+                from one convenient place.
+            </p>
+        </div>
+
+        <div class="dashboard-user-badge">
+            <span>{{ current_user.full_name[0]|upper }}</span>
+            <div>
+                <strong>{{ current_user.full_name }}</strong>
+                <small>{{ current_user.role|title }}</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="dashboard-heading">
+            <span class="dashboard-eyebrow">QUICK ACCESS</span>
+            <h2>What would you like to do?</h2>
+            <p>Choose a section to continue.</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <a href="{{ url_for('items') }}" class="dashboard-card">
+                <div class="dashboard-card-icon icon-blue">⌕</div>
+                <h3>Lost & Found</h3>
+                <p>Browse approved lost and found reports from the college community.</p>
+                <span class="dashboard-card-link">Explore reports →</span>
+            </a>
+
+            <a href="{{ url_for('items') }}#report-form" class="dashboard-card">
+                <div class="dashboard-card-icon icon-green">＋</div>
+                <h3>Report an Item</h3>
+                <p>Submit details and a picture of an item you lost or found.</p>
+                <span class="dashboard-card-link">Create report →</span>
+            </a>
+
+            {% if current_user.role == 'admin' %}
+
+            <a href="{{ url_for('admin_dashboard') }}" class="dashboard-card">
+                <div class="dashboard-card-icon icon-purple">⚙</div>
+                <h3>Administration</h3>
+                <p>Review account registrations and manage college users.</p>
+                <span class="dashboard-card-link">Open administration →</span>
+            </a>
+
+            <a href="{{ url_for('admin_items') }}" class="dashboard-card">
+                <div class="dashboard-card-icon icon-orange">▤</div>
+                <h3>Manage Reports</h3>
+                <p>Review, approve or reject submitted lost and found reports.</p>
+                <span class="dashboard-card-link">Manage reports →</span>
+            </a>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <section class="dashboard-help">
+        <div class="dashboard-help-icon">i</div>
+        <div>
+            <strong>Need help finding an item?</strong>
+            <p>Browse the approved reports or submit a new report to help the college community.</p>
+        </div>
+        <a href="{{ url_for('items') }}">Visit Lost & Found →</a>
+    </section>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Hadaf College{% endblock %}
+
+{% block content %}
+
+<div class="auth-page">
+
+    <div class="auth-visual">
+        <div class="auth-visual-content">
+            <span class="auth-kicker">HADAF COLLEGE COMMUNITY</span>
+            <h1>Welcome back.</h1>
+            <p>
+                Sign in to access the college Lost & Found Portal.
+                Help reconnect people with their belongings.
+            </p>
+
+            <div class="auth-benefit">
+                <span>✓</span>
+                <div>
+                    <strong>College Community</strong>
+                    <small>A dedicated portal for students and staff.</small>
+                </div>
+            </div>
+
+            <div class="auth-benefit">
+                <span>✓</span>
+                <div>
+                    <strong>Verified Reports</strong>
+                    <small>Reports are reviewed by administrators.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-form-side">
+        <div class="auth-card">
+
+            <div class="auth-card-heading">
+                <span class="auth-icon">H</span>
+                <span class="auth-kicker">YOUR COLLEGE PORTAL</span>
+                <h2>Sign in to your account</h2>
+                <p>Enter your college credentials to continue.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="auth-field">
+                    <label for="college_id">College ID</label>
+                    <input type="text" id="college_id" name="college_id" placeholder="Enter your college ID"
+                        autocomplete="username" required>
+                </div>
+
+                <div class="auth-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password"
+                        autocomplete="current-password" required>
+                </div>
+
+                <button type="submit" class="auth-submit">
+                    Sign In <span>→</span>
+                </button>
+            </form>
+
+            <div class="auth-bottom">
+                Don't have an account?
+                <a href="{{ url_for('register') }}">Create an account</a>
+            </div>
+
+            <p class="auth-security">Secure access for Hadaf College members.</p>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

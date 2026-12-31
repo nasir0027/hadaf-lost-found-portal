@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="admin-page">
+
+    <div class="admin-welcome">
+        <h1>Manage Item Reports</h1>
+        <p>Review, approve, reject, or delete lost and found reports.</p>
+    </div>
+
+    {% if items %}
+
+    <div class="admin-items-list">
+
+        {% for item in items %}
+
+        <div class="admin-item-card">
+
+            {% if item.image %}
+            <div class="admin-item-image">
+                <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ item.title }}">
+            </div>
+            {% endif %}
+
+            <div class="admin-item-content">
+
+                <div class="my-report-top">
+                    <span class="report-type">
+                        {{ item.item_type|title }}
+                    </span>
+
+                    <span class="report-type">
+                        {{ item.status|title }}
+                    </span>
+                </div>
+
+                <h3>{{ item.title }}</h3>
+
+                <p>
+                    <strong>Category:</strong>
+                    {{ item.category }}
+                </p>
+
+                <p>
+                    <strong>Description:</strong>
+                    {{ item.description }}
+                </p>
+
+                <p>
+                    <strong>Location:</strong>
+                    {{ item.location }}
+                </p>
+
+                <p>
+                    <strong>Date:</strong>
+                    {{ item.item_date.strftime('%d %B %Y') if item.item_date else 'N/A' }}
+                </p>
+
+                <p>
+                    <strong>Reported By:</strong>
+                    {{ item.user.full_name if item.user else 'Unknown user' }}
+                </p>
+
+                <p>
+                    <strong>College ID:</strong>
+                    {{ item.user.college_id if item.user else 'N/A' }}
+                </p>
+
+                <p>
+                    <strong>Handover Status:</strong>
+                    {{ item.handover_status|title if item.handover_status else 'Available' }}
+                </p>
+
+                <small>
+                    Submitted:
+                    {{ item.created_at.strftime('%d %B %Y') if item.created_at else 'N/A' }}
+                </small>
+
+                <!-- APPROVE AND REJECT BUTTONS -->
+
+                {% if item.status == 'pending' %}
+
+                <div class="admin-item-actions">
+
+                    <form method="POST" action="{{ url_for('manage_item', item_id=item.id, action='approve') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-success">
+                            Approve
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('manage_item', item_id=item.id, action='reject') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-danger">
+                            Reject
+                        </button>
+                    </form>
+
+                </div>
+
+                {% endif %}
+
+                <!-- DELETE ITEM BUTTON -->
+
+                <div class="admin-item-actions">
+
+                    <form method="POST" action="{{ url_for('delete_item', item_id=item.id) }}"
+                        onsubmit="return confirm('Are you sure you want to permanently delete this item and its claims?');">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-danger">
+                            Delete Item
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-reports">
+        <h2>No Item Reports Found</h2>
+        <p>There are currently no item reports to manage.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="my-reports-page">
+
+    <div class="reports-header">
+        <div>
+            <h1>My Reports</h1>
+            <p>Track the items you have reported to the Hadaf College Lost & Found Portal.</p>
+        </div>
+
+        <a href="{{ url_for('items') }}" class="btn-primary">
+            + Report New Item
+        </a>
+    </div>
+
+    <div class="reports-summary">
+        <div class="report-stat">
+            <h2>{{ reports|length }}</h2>
+            <p>Total Reports</p>
+        </div>
+
+        <div class="report-stat">
+            <h2>{{ reports|selectattr('status', 'equalto', 'pending')|list|length }}</h2>
+            <p>Pending</p>
+        </div>
+
+        <div class="report-stat">
+            <h2>{{ reports|selectattr('status', 'equalto', 'approved')|list|length }}</h2>
+            <p>Approved</p>
+        </div>
+
+        <div class="report-stat">
+            <h2>{{ reports|selectattr('status', 'equalto', 'rejected')|list|length }}</h2>
+            <p>Rejected</p>
+        </div>
+    </div>
+
+    {% if reports %}
+
+    <div class="my-reports-list">
+
+        {% for item in reports %}
+
+        <div class="my-report-card">
+
+            {% if item.image %}
+            <div class="my-report-image">
+                <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ item.title }}">
+            </div>
+            {% else %}
+            <div class="my-report-image no-image">
+                No Image
+            </div>
+            {% endif %}
+
+            <div class="my-report-content">
+
+                <div class="my-report-top">
+                    <span class="report-type">
+                        {{ item.item_type|title }}
+                    </span>
+
+                    <span class="report-status status-{{ item.status|lower }}">
+                        {{ item.status|title }}
+                    </span>
+                </div>
+
+                <h3>{{ item.title }}</h3>
+
+                <p>{{ item.description }}</p>
+
+                <div class="my-report-details">
+                    <span><strong>Category:</strong> {{ item.category }}</span>
+                    <span><strong>Location:</strong> {{ item.location }}</span>
+                    <span><strong>Date:</strong> {{ item.item_date }}</span>
+                </div>
+
+                <small>
+                    Reported on:
+                    {{ item.created_at.strftime('%d %B %Y') if item.created_at else 'N/A' }}
+                </small>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-reports">
+        <h2>No Reports Yet</h2>
+        <p>You haven't reported any lost or found items.</p>
+
+        <a href="{{ url_for('items') }}" class="btn-primary">
+            Report Your First Item
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

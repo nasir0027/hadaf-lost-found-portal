@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="admin-page">
+
+    <div class="admin-welcome">
+        <h1>Claim Management</h1>
+        <p>Review requests submitted by students and staff.</p>
+    </div>
+
+    {% if claims %}
+
+    <div class="admin-items-list">
+
+        {% for claim in claims %}
+
+        <div class="admin-item-card">
+
+            {% if claim.item.image %}
+            <div class="admin-item-image">
+                <img src="{{ url_for('static', filename='uploads/' ~ claim.item.image) }}" alt="{{ claim.item.title }}">
+            </div>
+            {% endif %}
+
+            <div class="admin-item-content">
+
+                <div class="my-report-top">
+                    <span class="report-type">
+                        {{ claim.status|title }}
+                    </span>
+                </div>
+
+                <h3>{{ claim.item.title }}</h3>
+
+                <p>
+                    <strong>Claimant:</strong>
+                    {{ claim.claimant.full_name }}
+                </p>
+
+                <p>
+                    <strong>College ID:</strong>
+                    {{ claim.claimant.college_id }}
+                </p>
+
+                <p>
+                    <strong>Item Reporter:</strong>
+                    {{ claim.item.user.full_name }}
+                </p>
+
+                <p><strong>Claim Explanation:</strong></p>
+
+                <p>{{ claim.message }}</p>
+
+                <small>
+                    Submitted:
+                    {{ claim.created_at.strftime('%d %B %Y') if claim.created_at else 'N/A' }}
+                </small>
+
+                <!-- PENDING CLAIM -->
+                {% if claim.status == 'pending' %}
+
+                <div class="admin-item-actions">
+
+                    <form method="POST" action="{{ url_for('manage_claim', claim_id=claim.id, action='approve') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-success">
+                            Approve Claim
+                        </button>
+                    </form>
+
+                    <form method="POST" action="{{ url_for('manage_claim', claim_id=claim.id, action='reject') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <button type="submit" class="btn-danger">
+                            Reject Claim
+                        </button>
+                    </form>
+
+                </div>
+
+                {% endif %}
+
+                <!-- APPROVED CLAIM -->
+                {% if claim.status == 'approved' %}
+
+                {% if claim.item.handover_status == 'returned' %}
+
+                <span class="status-returned">
+                    ✓ Item Returned
+                </span>
+
+                {% else %}
+
+                <p>
+                    <strong>Handover Status:</strong>
+                    {{ claim.item.handover_status|title }}
+                </p>
+
+                <form method="POST" action="{{ url_for('mark_item_returned', claim_id=claim.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <button type="submit" class="btn-success">
+                        Mark as Returned
+                    </button>
+                </form>
+
+                {% endif %}
+
+                {% endif %}
+
+                <!-- REJECTED CLAIM -->
+                {% if claim.status == 'rejected' %}
+
+                <span class="report-type">
+                    Claim Rejected
+                </span>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-reports">
+        <h2>No Claims Found</h2>
+        <p>There are currently no claim requests.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

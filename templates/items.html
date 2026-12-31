@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="lf-page">
+
+    <!-- HERO SECTION -->
+    <section class="lf-hero">
+        <div class="lf-hero-content">
+            <span class="lf-eyebrow">HADAF COLLEGE • COMMUNITY PORTAL</span>
+            <h1>Lost something? <br>Found something?</h1>
+            <p>
+                Helping our college community reconnect with their
+                lost belongings. Report an item or browse available reports.
+            </p>
+
+            <div class="lf-hero-actions">
+                <a href="#report-form" class="lf-btn lf-btn-white">
+                    + Report an Item
+                </a>
+                <a href="#available-items" class="lf-btn lf-btn-outline">
+                    Browse Reports
+                </a>
+            </div>
+        </div>
+
+        <div class="lf-hero-decoration">
+            <div class="lf-decoration-circle">
+                <span>⌕</span>
+            </div>
+            <div class="lf-floating-card">
+                <span class="lf-floating-icon">✓</span>
+                <div>
+                    <strong>Community Help</strong>
+                    <small>Find what matters</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTRODUCTION -->
+    <section class="lf-intro">
+        <div>
+            <span class="lf-section-label">OUR COMMUNITY</span>
+            <h2>Every lost item deserves a chance to be found.</h2>
+            <p>
+                Use this portal to report lost belongings, share found
+                items and help fellow students and staff.
+            </p>
+        </div>
+
+        <div class="lf-info-box">
+            <span class="lf-info-icon">🛡</span>
+            <div>
+                <strong>Safe & Verified Reports</strong>
+                <p>Reports are reviewed by college administration before publication.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- REPORT FORM -->
+    <section class="lf-report-section" id="report-form">
+
+        <div class="lf-section-heading">
+            <div>
+                <span class="lf-section-label">SUBMIT A REPORT</span>
+                <h2>Report a Lost or Found Item</h2>
+                <p>Provide accurate details to help identify the item.</p>
+            </div>
+            <span class="lf-heading-icon">＋</span>
+        </div>
+
+        <div class="lf-form-card">
+
+            <form method="POST" action="{{ url_for('report_item') }}" enctype="multipart/form-data">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="lf-form-grid">
+
+                    <div class="lf-field lf-full">
+                        <label for="title">Item Name *</label>
+                        <input type="text" id="title" name="title"
+                            placeholder="e.g. Samsung mobile phone, student ID card" required>
+                    </div>
+
+                    <div class="lf-field">
+                        <label for="item_type">Report Type *</label>
+                        <select id="item_type" name="item_type" required>
+                            <option value="">Select report type</option>
+                            <option value="lost">I lost this item</option>
+                            <option value="found">I found this item</option>
+                        </select>
+                    </div>
+
+                    <div class="lf-field">
+                        <label for="category">Category *</label>
+                        <select id="category" name="category" required>
+                            <option value="">Select category</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Books">Books</option>
+                            <option value="Documents">Documents</option>
+                            <option value="Clothing">Clothing</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="lf-field lf-full">
+                        <label for="description">Item Description *</label>
+                        <textarea id="description" name="description" rows="4"
+                            placeholder="Describe the item, its colour, brand, identifying marks or other details..."
+                            required></textarea>
+                    </div>
+
+                    <div class="lf-field">
+                        <label for="location">Location *</label>
+                        <input type="text" id="location" name="location" placeholder="e.g. Computer Lab, Library"
+                            required>
+                    </div>
+
+                    <div class="lf-field">
+                        <label for="item_date">Date *</label>
+                        <input type="date" id="item_date" name="item_date" required>
+                    </div>
+
+                    <!-- IMAGE UPLOAD -->
+                    <div class="lf-field lf-full">
+                        <label for="image">Item Picture</label>
+
+                        <div class="lf-upload-area">
+                            <span class="lf-upload-icon">⇧</span>
+                            <div>
+                                <strong>Choose an item picture</strong>
+                                <p>Upload a clear picture to help others identify it.</p>
+                                <input type="file" id="image" name="image" accept=".jpg,.jpeg,.png,.webp">
+                                <small>JPG, PNG or WEBP • Maximum 5 MB</small>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="lf-form-footer">
+                    <p>Your report will be submitted for admin approval.</p>
+                    <button type="submit" class="lf-submit-btn">
+                        Submit Report <span>→</span>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </section>
+
+    <!-- AVAILABLE ITEMS -->
+    <section class="lf-items-section" id="available-items">
+
+        <div class="lf-section-heading">
+            <div>
+                <span class="lf-section-label">COMMUNITY LISTINGS</span>
+                <h2>Available Lost & Found Items</h2>
+                <p>Browse items reported by Hadaf College students and staff.</p>
+            </div>
+
+            <span class="lf-listing-count">
+                {{ items|length }} Reports
+            </span>
+        </div>
+
+        {% if items %}
+
+        <div class="lf-items-grid">
+
+            {% for item in items %}
+
+            <article class="lf-item-card">
+
+                <div class="lf-item-image">
+                    {% if item.image %}
+                    <img src="{{ url_for('static', filename='uploads/' ~ item.image) }}" alt="{{ item.title }}"
+                        loading="lazy">
+                    {% else %}
+                    <div class="lf-no-image">
+                        <span>▧</span>
+                        <small>No picture available</small>
+                    </div>
+                    {% endif %}
+
+                    <span class="lf-item-type
+                        {% if item.item_type == 'lost' %}
+                            lf-lost
+                        {% else %}
+                            lf-found
+                        {% endif %}">
+                        {{ item.item_type|upper }}
+                    </span>
+                </div>
+
+                <div class="lf-item-content">
+
+                    <span class="lf-item-category">
+                        {{ item.category }}
+                    </span>
+
+                    <h3>{{ item.title }}</h3>
+
+                    <p class="lf-item-description">
+                        {{ item.description }}
+                    </p>
+
+                    <div class="lf-item-detail">
+                        <span>⌖</span>
+                        <p>{{ item.location }}</p>
+                    </div>
+
+                    <div class="lf-item-detail">
+                        <span>◷</span>
+                        <p>{{ item.item_date.strftime('%d %B %Y') }}</p>
+                    </div>
+
+                </div>
+
+                <!-- CLAIM ITEM SECTION -->
+                {% if item.item_type == 'found' and item.user_id != current_user.id %}
+
+                <div class="lf-claim-section">
+
+                    {% set existing_claim = item.claims
+                    |selectattr('claimant_id', 'equalto', current_user.id)
+                    |list %}
+
+                    {% if existing_claim %}
+
+                    <div class="lf-claim-submitted">
+                        <span>✓</span>
+                        You have already submitted a claim for this item.
+                        <a href="{{ url_for('my_claims') }}">Track your claim</a>
+                    </div>
+
+                    {% else %}
+
+                    <form method="POST" action="{{ url_for('claim_item', item_id=item.id) }}" class="lf-claim-form">
+
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="lf-claim-heading">
+                            <strong>Is this your lost item?</strong>
+                            <p>Submit a claim and explain how you can identify it.</p>
+                        </div>
+
+                        <textarea name="message" rows="3" minlength="20" maxlength="1000"
+                            placeholder="Describe identifying details, unique marks, contents or other proof of ownership..."
+                            required></textarea>
+
+                        <button type="submit" class="lf-claim-btn">
+                            Submit Claim →
+                        </button>
+
+                    </form>
+
+                    {% endif %}
+
+                </div>
+
+                {% elif item.item_type == 'found' and item.user_id == current_user.id %}
+
+                <div class="lf-claim-owner-note">
+                    This is your reported item.
+                </div>
+
+                {% endif %}
+
+                <div class="lf-item-footer">
+                    <span>Hadaf College</span>
+                    <span>Verified listing</span>
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="lf-empty-state">
+            <div class="lf-empty-icon">⌕</div>
+            <h3>No reports available yet</h3>
+            <p>There are currently no approved lost or found reports.</p>
+            <a href="#report-form" class="lf-btn lf-btn-primary">
+                Submit the First Report
+            </a>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <!-- FOOTER MESSAGE -->
+    <div class="lf-bottom-message">
+        <strong>Hadaf College Lost & Found Portal</strong>
+        <p>Building a helpful and responsible college community.</p>
+    </div>
+
+</div>
+
+{% endblock %}

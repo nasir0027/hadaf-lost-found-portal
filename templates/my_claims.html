@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="my-reports-page">
+
+    <div class="reports-header">
+        <div>
+            <h1>My Claims</h1>
+            <p>Track your requests to recover lost belongings.</p>
+        </div>
+
+        <a href="{{ url_for('items') }}" class="btn-primary">
+            Browse Found Items
+        </a>
+    </div>
+
+    {% if claims %}
+
+    <div class="my-reports-list">
+
+        {% for claim in claims %}
+
+        <div class="my-report-card">
+
+            {% if claim.item.image %}
+            <div class="my-report-image">
+                <img src="{{ url_for('static', filename='uploads/' ~ claim.item.image) }}" alt="{{ claim.item.title }}">
+            </div>
+            {% endif %}
+
+            <div class="my-report-content">
+
+                <div class="my-report-top">
+                    <span class="report-type">Claim Request</span>
+
+                    <span class="report-status status-{{ claim.status }}">
+                        {{ claim.status|title }}
+                    </span>
+                </div>
+
+                <h3>{{ claim.item.title }}</h3>
+
+                <p>{{ claim.message }}</p>
+
+                <div class="my-report-details">
+                    <span>
+                        <strong>Category:</strong>
+                        {{ claim.item.category }}
+                    </span>
+
+                    <span>
+                        <strong>Location:</strong>
+                        {{ claim.item.location }}
+                    </span>
+                </div>
+
+                <small>
+                    Submitted:
+                    {{ claim.created_at.strftime('%d %B %Y') if claim.created_at else 'N/A' }}
+                </small>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+
+    <div class="empty-reports">
+        <h2>No Claims Yet</h2>
+        <p>You have not submitted any item claims.</p>
+
+        <a href="{{ url_for('items') }}" class="btn-primary">
+            Browse Found Items
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

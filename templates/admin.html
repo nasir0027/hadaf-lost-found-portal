@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Administration | Hadaf College{% endblock %}
+
+{% block content %}
+
+<div class="admin-page">
+
+    <section class="admin-welcome">
+        <div>
+            <span class="dashboard-eyebrow">CONTROL CENTER</span>
+            <h1>Administration Dashboard</h1>
+            <p>Manage user registrations and maintain the college portal.</p>
+        </div>
+
+        <a href="{{ url_for('admin_items') }}" class="admin-primary-btn">
+            Manage Lost & Found Reports →
+        </a>
+    </section>
+
+    <!-- STATISTICS -->
+    <section class="admin-stats">
+
+        <div class="admin-stat-card stat-pending">
+            <span class="admin-stat-icon">◷</span>
+            <div>
+                <small>Pending Registrations</small>
+                <h2>{{ pending_users|length }}</h2>
+            </div>
+        </div>
+
+        <div class="admin-stat-card stat-approved">
+            <span class="admin-stat-icon">✓</span>
+            <div>
+                <small>Approved Accounts</small>
+                <h2>{{ approved_count }}</h2>
+            </div>
+        </div>
+
+        <div class="admin-stat-card stat-rejected">
+            <span class="admin-stat-icon">×</span>
+            <div>
+                <small>Rejected Accounts</small>
+                <h2>{{ rejected_count }}</h2>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- USER APPROVALS -->
+    <section class="admin-panel">
+
+        <div class="admin-panel-heading">
+            <div>
+                <span class="dashboard-eyebrow">USER MANAGEMENT</span>
+                <h2>Pending Account Approvals</h2>
+                <p>Review registration requests from students and staff.</p>
+            </div>
+
+            <span class="admin-record-count">
+                {{ pending_users|length }} Pending
+            </span>
+        </div>
+
+        {% if pending_users %}
+
+        <div class="admin-table-wrapper">
+            <table class="admin-table">
+
+                <thead>
+                    <tr>
+                        <th>Full Name</th>
+                        <th>College ID</th>
+                        <th>Account Type</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for user in pending_users %}
+                    <tr>
+                        <td>
+                            <div class="admin-user-cell">
+                                <span class="admin-avatar">
+                                    {{ user.full_name[0]|upper }}
+                                </span>
+                                <strong>{{ user.full_name }}</strong>
+                            </div>
+                        </td>
+
+                        <td>{{ user.college_id }}</td>
+
+                        <td>{{ user.role|title }}</td>
+
+                        <td>
+                            <span class="admin-status status-pending">
+                                Pending
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="admin-actions">
+
+                                <form method="POST"
+                                    action="{{ url_for('manage_user', user_id=user.id, action='approve') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="admin-approve-btn">
+                                        Approve
+                                    </button>
+                                </form>
+
+                                <form method="POST"
+                                    action="{{ url_for('manage_user', user_id=user.id, action='reject') }}"
+                                    onsubmit="return confirm('Are you sure you want to reject this account?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="admin-reject-btn">
+                                        Reject
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        {% else %}
+
+        <div class="admin-empty">
+            <span>✓</span>
+            <h3>All caught up!</h3>
+            <p>There are no pending account registrations at the moment.</p>
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    <!-- QUICK LINKS -->
+    <section class="admin-quick-links">
+
+        <a href="{{ url_for('admin_items') }}" class="admin-quick-card">
+            <span>▤</span>
+            <div>
+                <strong>Lost & Found Management</strong>
+                <p>Review and manage submitted item reports.</p>
+            </div>
+            <b>→</b>
+        </a>
+
+        <a href="{{ url_for('items') }}" class="admin-quick-card">
+            <span>⌕</span>
+            <div>
+                <strong>Public Listings</strong>
+                <p>View approved reports on the college portal.</p>
+            </div>
+            <b>→</b>
+        </a>
+
+    </section>
+
+</div>
+
+{% endblock %}
