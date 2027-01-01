@@ -664,7 +664,21 @@ def admin_claims():
         Claim.created_at.desc()
     ).all()
 
-    return render_template("admin_claims.html", claims=claims)
+    # Only approved Lost reports can be matched.
+    lost_reports = Item.query.filter_by(
+        item_type="lost",
+        status="approved"
+    ).filter(
+        Item.handover_status != "returned"
+    ).order_by(
+        Item.created_at.desc()
+    ).all()
+
+    return render_template(
+        "admin_claims.html",
+        claims=claims,
+        lost_reports=lost_reports
+    )
 
 
 @app.route("/admin/claim/<int:claim_id>/<action>", methods=["POST"])
@@ -743,12 +757,15 @@ def manage_claim(claim_id, action):
 
 # ---------------- MARK ITEM AS RETURNED ----------------
 
+# ---------------- MARK ITEM AS RETURNED ----------------
+
 @app.route(
     "/admin/claim/<int:claim_id>/mark-returned",
     methods=["POST"],
 )
 @admin_required
 def mark_item_returned(claim_id):
+
     claim = db.session.get(Claim, claim_id)
 
     if not claim:
@@ -775,20 +792,78 @@ def mark_item_returned(claim_id):
         )
         return redirect(url_for("admin_claims"))
 
+    # Get the Lost report selected by the administrator.
+    lost_item_id = request.form.get("lost_item_id", "").strip()
+
+    # Mark the Found item as returned.
     claim.item.handover_status = "returned"
 
+    # If a matching Lost report was selected, resolve it.
+    if lost_item_id:
+
+        try:
+            lost_item_id = int(lost_item_id)
+        except ValueError:
+            abort(400)
+
+        lost_item = Item.query.filter_by(
+            id=lost_item_id,
+            item_type="lost",
+            status="approved"
+        ).first()
+
+        if not lost_item:
+            flash(
+                "The selected Lost report is invalid or no longer available.",
+                "error",
+            )
+            return redirect(url_for("admin_claims"))
+
+        if lost_item.id == claim.item_id:
+            flash("A report cannot be matched with itself.", "error")
+            return redirect(url_for("admin_claims"))
+
+        # This removes the Lost report from the public listing.
+        lost_item.status = "resolved"
+
+        # Notify the student who originally reported the Lost item.
+        create_notification(
+            user_id=lost_item.user_id,
+            title="Lost Item Resolved",
+            message=(
+                f"Your Lost report '{lost_item.title}' has been resolved "
+                "because the matching Found item was successfully returned."
+            ),
+            notification_type="return",
+            link=url_for("my_reports")
+        )
+
+    # Notify the person who claimed the Found item.
     create_notification(
-    user_id=claim.claimant_id,
-    title="Item Returned Successfully",
-    message=(
-        f"The item '{claim.item.title}' has been "
-        "marked as returned by the college administration."
-    ),
-    notification_type="return",
-    link=url_for("my_claims")
+        user_id=claim.claimant_id,
+        title="Item Returned Successfully",
+        message=(
+            f"The item '{claim.item.title}' has been "
+            "marked as returned by the college administration."
+        ),
+        notification_type="return",
+        link=url_for("my_claims")
     )
 
     db.session.commit()
+
+    if lost_item_id:
+        flash(
+            "Found item returned and matching Lost report resolved successfully!",
+            "success",
+        )
+    else:
+        flash(
+            "Item successfully marked as returned to the claimant!",
+            "success",
+        )
+
+    return redirect(url_for("admin_claims"))
 
     flash(
         "Item successfully marked as returned to the claimant!",

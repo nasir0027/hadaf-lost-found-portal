@@ -100,6 +100,27 @@
 
                 <form method="POST" action="{{ url_for('mark_item_returned', claim_id=claim.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label for="lost_item_id">
+                            Match with a Lost Report (Optional)
+                        </label>
+
+                        <select name="lost_item_id" id="lost_item_id">
+                            <option value="">No matching Lost report</option>
+
+                            {% for lost_item in lost_reports %}
+                            <option value="{{ lost_item.id }}">
+                                {{ lost_item.title }} -
+                                {{ lost_item.user.full_name if lost_item.user else 'Unknown user' }}
+                                (ID: {{ lost_item.id }})
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <small>
+                            Select the Lost report belonging to the same physical item.
+                        </small>
+                    </div>
 
                     <button type="submit" class="btn-success">
                         Mark as Returned
