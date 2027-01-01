@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="settings-wrapper">
+
+    <div class="settings-header">
+        <div>
+            <span class="settings-breadcrumb">ADMINISTRATION / SETTINGS</span>
+            <h1>Account Settings</h1>
+            <p>Manage your administrator profile and account security.</p>
+        </div>
+
+        <div class="settings-header-icon">
+            <i class="fas fa-user-cog"></i>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin_settings') }}">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="settings-layout">
+
+            <!-- LEFT PROFILE PANEL -->
+
+            <div class="settings-sidebar">
+
+                <div class="settings-profile">
+                    <div class="settings-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+
+                    <h3>{{ current_user.full_name }}</h3>
+                    <span>Administrator</span>
+
+                    <div class="settings-profile-divider"></div>
+
+                    <div class="settings-profile-info">
+                        <small>College ID</small>
+                        <strong>{{ current_user.college_id }}</strong>
+                    </div>
+
+                    <div class="settings-profile-info">
+                        <small>Account Role</small>
+                        <strong>System Administrator</strong>
+                    </div>
+                </div>
+
+                <div class="settings-security-note">
+                    <i class="fas fa-shield-alt"></i>
+                    <div>
+                        <strong>Account Security</strong>
+                        <p>Keep your login credentials private and secure.</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT SETTINGS CONTENT -->
+
+            <div class="settings-main">
+
+                <!-- PROFILE INFORMATION -->
+
+                <div class="settings-section">
+
+                    <div class="settings-section-heading">
+                        <div class="settings-section-icon profile-icon">
+                            <i class="fas fa-user-edit"></i>
+                        </div>
+
+                        <div>
+                            <h2>Profile Information</h2>
+                            <p>Update your administrator account details.</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-form-grid">
+
+                        <div class="settings-field">
+                            <label for="full_name">Administrator Name</label>
+
+                            <input type="text" id="full_name" name="full_name" value="{{ current_user.full_name }}"
+                                placeholder="Enter your full name" required>
+                        </div>
+
+                        <div class="settings-field">
+                            <label for="college_id">Username / College ID</label>
+
+                            <input type="text" id="college_id" name="college_id" value="{{ current_user.college_id }}"
+                                placeholder="Enter your username" required>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PASSWORD SECURITY -->
+
+                <div class="settings-section">
+
+                    <div class="settings-section-heading">
+                        <div class="settings-section-icon password-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+
+                        <div>
+                            <h2>Password & Security</h2>
+                            <p>Change your password to protect your account.</p>
+                        </div>
+                    </div>
+
+                    <div class="settings-password-fields">
+
+                        <div class="settings-field">
+                            <label for="current_password">Current Password</label>
+
+                            <input type="password" id="current_password" name="current_password"
+                                placeholder="Enter current password" autocomplete="current-password" required>
+                        </div>
+
+                        <div class="settings-form-grid">
+
+                            <div class="settings-field">
+                                <label for="new_password">New Password</label>
+
+                                <input type="password" id="new_password" name="new_password"
+                                    placeholder="Minimum 8 characters" minlength="8" autocomplete="new-password">
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="confirm_password">Confirm Password</label>
+
+                                <input type="password" id="confirm_password" name="confirm_password"
+                                    placeholder="Re-enter new password" minlength="8" autocomplete="new-password">
+                            </div>
+
+                        </div>
+
+                        <div class="settings-password-hint">
+                            <i class="fas fa-info-circle"></i>
+                            Leave the new password fields empty if you do not want to change your password.
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- BUTTONS -->
+
+                <div class="settings-footer">
+
+                    <a href="{{ url_for('admin_dashboard') }}" class="settings-cancel-btn">
+                        Cancel
+                    </a>
+
+                    <button type="submit" class="settings-save-btn">
+                        <i class="fas fa-save"></i>
+                        Save Changes
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

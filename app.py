@@ -206,6 +206,145 @@ def load_user(user_id):
         return None
 
 
+# ---------------- NOTIFICATION HELPER FUNCTIONS ----------------
+
+def create_notification(
+    user_id,
+    title,
+    message,
+    notification_type="general",
+    link=None
+):
+
+    notification = Notification(
+        user_id=user_id,
+        title=title,
+        message=message,
+        notification_type=notification_type,
+        link=link
+    )
+
+    db.session.add(notification)
+
+    return notification
+
+
+def notify_all_admins(
+    title,
+    message,
+    notification_type="general",
+    link=None
+):
+
+    admins = User.query.filter_by(
+        role="admin",
+        status="approved"
+    ).all()
+
+    for admin in admins:
+
+        create_notification(
+            user_id=admin.id,
+            title=title,
+            message=message,
+            notification_type=notification_type,
+            link=link
+        )
+# ---------------- NOTIFICATION ROUTES ----------------
+
+@app.route("/notifications")
+@login_required
+def notifications():
+
+    user_notifications = Notification.query.filter_by(
+        user_id=current_user.id
+    ).order_by(
+        Notification.created_at.desc()
+    ).all()
+
+    unread_count = Notification.query.filter_by(
+        user_id=current_user.id,
+        is_read=False
+    ).count()
+
+    return render_template(
+        "notifications.html",
+        notifications=user_notifications,
+        unread_count=unread_count
+    )
+
+
+@app.route("/notifications/<int:notification_id>/read", methods=["POST"])
+@login_required
+def mark_notification_read(notification_id):
+
+    notification = Notification.query.filter_by(
+        id=notification_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    notification.is_read = True
+    db.session.commit()
+
+    target = notification.link or url_for("notifications")
+
+    # Only allow internal links.
+    if not target.startswith("/") or target.startswith("//"):
+        target = url_for("notifications")
+
+    return redirect(target)
+
+
+@app.route("/notifications/mark-all-read", methods=["POST"])
+@login_required
+def mark_all_notifications_read():
+
+    Notification.query.filter_by(
+        user_id=current_user.id,
+        is_read=False
+    ).update({"is_read": True})
+
+    db.session.commit()
+
+    flash("All notifications marked as read.", "success")
+
+    return redirect(url_for("notifications"))
+
+
+@app.route("/notifications/<int:notification_id>/delete", methods=["POST"])
+@login_required
+def delete_notification(notification_id):
+
+    notification = Notification.query.filter_by(
+        id=notification_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    db.session.delete(notification)
+    db.session.commit()
+
+    flash("Notification deleted successfully.", "success")
+
+    return redirect(url_for("notifications"))
+
+    # ---------------- NOTIFICATION CONTEXT PROCESSOR ----------------
+
+@app.context_processor
+def inject_notification_count():
+
+    if current_user.is_authenticated:
+
+        unread_notification_count = Notification.query.filter_by(
+            user_id=current_user.id,
+            is_read=False
+        ).count()
+
+    else:
+        unread_notification_count = 0
+
+    return {
+        "unread_notification_count": unread_notification_count
+    }
 # ---------------- ROLE PROTECTION ----------------
 
 def admin_required(function):
@@ -272,6 +411,12 @@ def register():
         )
 
         db.session.add(new_user)
+        notify_all_admins(
+            title="New Account Registration",
+            message=f"{full_name} has registered and is waiting for account approval.",
+            notification_type="registration",
+            link=url_for("admin_dashboard")
+        )
         db.session.commit()
 
         flash(
@@ -410,6 +555,14 @@ def claim_item(item_id):
     )
 
     db.session.add(new_claim)
+
+    notify_all_admins(
+    title="New Item Claim",
+    message=f"{current_user.full_name} submitted a claim for {item.title}.",
+    notification_type="claim",
+    link=url_for("admin_claims")
+    )
+
     db.session.commit()
 
     flash(
@@ -445,6 +598,61 @@ def my_claims():
     ).all()
 
     return render_template("my_claims.html", claims=claims)
+
+
+# ---------------- NOTIFICATION DATABASE MODEL ----------------
+
+class Notification(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    title = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    message = db.Column(
+        db.Text,
+        nullable=False
+    )
+
+    notification_type = db.Column(
+        db.String(30),
+        default="general",
+        nullable=False
+    )
+
+    link = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
+    is_read = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    user = db.relationship(
+        "User",
+        backref=db.backref(
+            "notifications",
+            lazy=True,
+            cascade="all, delete-orphan"
+        )
+    )
 
 
 # ---------------- ADMIN CLAIM MANAGEMENT ----------------
@@ -516,7 +724,19 @@ def manage_claim(claim_id, action):
         claim.status = "rejected"
         message = "Claim rejected successfully."
 
+    create_notification(
+    user_id=claim.claimant_id,
+    title="Claim Status Update",
+    message=(
+        f"Your claim for '{claim.item.title}' "
+        f"has been {claim.status} by the administrator."
+    ),
+    notification_type="claim",
+    link=url_for("my_claims")
+    )
+
     db.session.commit()
+
     flash(message, "success")
     return redirect(url_for("admin_claims"))
 
@@ -556,6 +776,18 @@ def mark_item_returned(claim_id):
         return redirect(url_for("admin_claims"))
 
     claim.item.handover_status = "returned"
+
+    create_notification(
+    user_id=claim.claimant_id,
+    title="Item Returned Successfully",
+    message=(
+        f"The item '{claim.item.title}' has been "
+        "marked as returned by the college administration."
+    ),
+    notification_type="return",
+    link=url_for("my_claims")
+    )
+
     db.session.commit()
 
     flash(
@@ -618,6 +850,14 @@ def report_item():
     )
 
     db.session.add(new_item)
+
+    notify_all_admins(
+    title="New Item Report",
+    message=f"{current_user.full_name} submitted a new {item_type} item report: {title}.",
+    notification_type="item",
+    link=url_for("admin_items")
+    )
+
     db.session.commit()
 
     flash(
@@ -665,6 +905,17 @@ def manage_item(item_id, action):
     else:
         item.status = "rejected"
         message = "Item report rejected successfully."
+
+    create_notification(
+    user_id=item.user_id,
+    title="Item Report Update",
+    message=(
+        f"Your item report '{item.title}' has been "
+        f"{item.status} by the administrator."
+    ),
+    notification_type="item",
+    link=url_for("my_reports")
+)
 
     db.session.commit()
     flash(message, "success")
@@ -714,6 +965,53 @@ def delete_item(item_id):
     return redirect(url_for("admin_items"))
 
 
+# ---------------- ADMIN ACCOUNT SETTINGS ----------------
+
+@app.route("/admin/settings", methods=["GET", "POST"])
+@admin_required
+def admin_settings():
+    if request.method == "POST":
+        full_name = request.form.get("full_name", "").strip()
+        college_id = request.form.get("college_id", "").strip()
+        current_password = request.form.get("current_password", "")
+        new_password = request.form.get("new_password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not full_name or not college_id or not current_password:
+            flash("Name, admin ID, and current password are required.", "error")
+            return redirect(url_for("admin_settings"))
+
+        if not check_password_hash(current_user.password, current_password):
+            flash("Your current password is incorrect. No changes were saved.", "error")
+            return redirect(url_for("admin_settings"))
+
+        existing_user = User.query.filter(
+            User.college_id == college_id,
+            User.id != current_user.id,
+        ).first()
+        if existing_user:
+            flash("This admin ID is already being used by another account.", "error")
+            return redirect(url_for("admin_settings"))
+
+        if new_password or confirm_password:
+            if len(new_password) < 8:
+                flash("New password must contain at least 8 characters.", "error")
+                return redirect(url_for("admin_settings"))
+            if new_password != confirm_password:
+                flash("New password and confirmation do not match.", "error")
+                return redirect(url_for("admin_settings"))
+            current_user.password = generate_password_hash(new_password)
+
+        current_user.full_name = full_name
+        current_user.college_id = college_id
+        db.session.commit()
+
+        flash("Administrator account settings updated successfully.", "success")
+        return redirect(url_for("admin_settings"))
+
+    return render_template("admin_settings.html")
+
+
 # ---------------- ADMIN DASHBOARD ----------------
 
 @app.route("/admin")
@@ -759,7 +1057,16 @@ def manage_user(user_id, action):
         user.status = "rejected"
         message = "Account rejected successfully."
 
+    create_notification(
+    user_id=user.id,
+    title="Account Status Update",
+    message=f"Your college account has been {user.status} by the administrator.",
+    notification_type="account",
+    link=url_for("login")
+)
+
     db.session.commit()
+
     flash(message, "success")
     return redirect(url_for("admin_dashboard"))
 

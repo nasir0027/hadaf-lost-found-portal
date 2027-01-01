@@ -4,83 +4,296 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>{% block title %}Hadaf College | Lost & Found{% endblock %}</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 
 <body class="portal-body">
 
+    <!-- ================= HEADER ================= -->
+
     <header class="portal-header">
+
         <div class="portal-nav">
+
+            <!-- College Branding -->
 
             <a href="{{ url_for('dashboard') if current_user.is_authenticated else url_for('login') }}"
                 class="portal-brand">
-                <span class="brand-mark">H</span>
-                <span class="brand-text">
+
+                <div class="portal-brand-logo">
+                    <img src="{{ url_for('static', filename='images/image.png') }}" alt="Hadaf College Logo">
+                </div>
+
+                <div class="portal-brand-text">
                     <strong>HADAF COLLEGE</strong>
-                    <small>LOST & FOUND PORTAL</small>
-                </span>
+                    <span>LOST & FOUND PORTAL</span>
+                </div>
+
             </a>
 
-            <button class="mobile-menu-btn" type="button"
-                onclick="document.querySelector('.portal-nav-links').classList.toggle('nav-open')">
-                ☰
+
+            <!-- Navigation Toggle Button -->
+
+            <button
+                class="mobile-menu-btn {% if current_user.is_authenticated and current_user.role == 'admin' %}admin-menu-btn{% endif %}"
+                type="button" aria-label="Toggle navigation" aria-expanded="false" onclick="
+                    const nav = document.querySelector('.portal-nav-links');
+                    nav.classList.toggle('nav-open');
+                    this.setAttribute('aria-expanded', nav.classList.contains('nav-open'));
+                ">
+
+                <i class="fas fa-bars"></i>
+
             </button>
 
-            <nav class="portal-nav-links">
+
+            <!-- Navigation -->
+
+            <nav
+                class="portal-nav-links {% if current_user.is_authenticated and current_user.role == 'admin' %}admin-nav-links{% endif %}">
+
                 {% if current_user.is_authenticated %}
 
-                <a href="{{ url_for('dashboard') }}">Dashboard</a>
-                <a href="{{ url_for('items') }}">Lost & Found</a>
-                <a href="{{ url_for('my_reports') }}">My Reports</a>
-                <a href="{{ url_for('my_claims') }}">My Claims</a>
+                <!-- Dashboard -->
 
+                <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                    <i class="fas fa-house"></i>
+                    <span>Dashboard</span>
+                </a>
+
+
+                <!-- Lost & Found -->
+
+                <a href="{{ url_for('items') }}" class="{{ 'active' if request.endpoint == 'items' else '' }}">
+                    <i class="fas fa-search"></i>
+                    <span>Lost & Found</span>
+                </a>
+
+
+                <!-- My Reports -->
+
+                <a href="{{ url_for('my_reports') }}"
+                    class="{{ 'active' if request.endpoint == 'my_reports' else '' }}">
+                    <i class="fas fa-file-alt"></i>
+                    <span>My Reports</span>
+                </a>
+
+
+                <!-- My Claims -->
+
+                <a href="{{ url_for('my_claims') }}" class="{{ 'active' if request.endpoint == 'my_claims' else '' }}">
+                    <i class="fas fa-hand-holding"></i>
+                    <span>My Claims</span>
+                </a>
+
+
+                <!-- Notifications -->
+
+                <a href="{{ url_for('notifications') }}"
+                    class="nav-notification {{ 'active' if request.endpoint == 'notifications' else '' }}">
+
+                    <span class="nav-notification-icon">
+                        <i class="fas fa-bell"></i>
+
+                        {% if unread_notification_count > 0 %}
+                        <span class="notification-badge">
+                            {{ unread_notification_count }}
+                        </span>
+                        {% endif %}
+                    </span>
+
+                    <span>Notifications</span>
+
+                </a>
+
+
+                <!-- Admin Navigation -->
 
                 {% if current_user.role == 'admin' %}
-                <a href="{{ url_for('admin_dashboard') }}">Administration</a>
-                <a href="{{ url_for('admin_items') }}">Manage Reports</a>
-                <a href="{{ url_for('admin_claims') }}">Manage Claims</a>
+
+                <div class="nav-admin-divider"></div>
+
+                <a href="{{ url_for('admin_dashboard') }}"
+                    class="{{ 'active' if request.endpoint == 'admin_dashboard' else '' }}">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Administration</span>
+                </a>
+
+
+                <a href="{{ url_for('admin_items') }}"
+                    class="{{ 'active' if request.endpoint == 'admin_items' else '' }}">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Manage Reports</span>
+                </a>
+
+
+                <a href="{{ url_for('admin_claims') }}"
+                    class="{{ 'active' if request.endpoint == 'admin_claims' else '' }}">
+                    <i class="fas fa-tasks"></i>
+                    <span>Manage Claims</span>
+                </a>
+
+
+                <a href="{{ url_for('admin_settings') }}"
+                    class="{{ 'active' if request.endpoint == 'admin_settings' else '' }}">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+
                 {% endif %}
+
+
+                <!-- Logout -->
 
                 <form method="POST" action="{{ url_for('logout') }}" class="nav-logout-form">
+
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="nav-logout">Logout</button>
+
+                    <button type="submit" class="nav-logout">
+                        <i class="fas fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+
                 </form>
 
+
                 {% else %}
-                <a href="{{ url_for('login') }}">Login</a>
-                <a href="{{ url_for('register') }}" class="nav-register">Register</a>
+
+                <!-- Guest Navigation -->
+
+                <a href="{{ url_for('login') }}">
+                    <i class="fas fa-right-to-bracket"></i>
+                    <span>Login</span>
+                </a>
+
+                <a href="{{ url_for('register') }}" class="nav-register">
+                    <i class="fas fa-user-plus"></i>
+                    <span>Register</span>
+                </a>
+
                 {% endif %}
+
             </nav>
 
         </div>
+
     </header>
+
+
+    <!-- ================= MAIN CONTENT ================= -->
 
     <main class="portal-main">
 
         {% with messages = get_flashed_messages(with_categories=true) %}
+
         {% if messages %}
+
         <div class="portal-flash-container">
+
             {% for category, message in messages %}
+
             <div class="portal-alert alert-{{ category }}">
+
                 <span>{{ message }}</span>
-                <button type="button" onclick="this.parentElement.remove()">×</button>
+
+                <button type="button" aria-label="Dismiss notification" onclick="this.parentElement.remove()">
+                    &times;
+                </button>
+
             </div>
+
             {% endfor %}
+
         </div>
+
         {% endif %}
+
         {% endwith %}
 
         {% block content %}{% endblock %}
 
     </main>
 
+
+    <!-- ================= FOOTER ================= -->
+
     <footer class="portal-footer">
-        <div>
-            <strong>Hadaf College</strong>
-            <p>Lost & Found Community Portal</p>
+
+        <div class="footer-main">
+
+            <!-- College Information -->
+
+            <div class="footer-brand">
+
+                <div class="footer-logo">
+                    <img src="{{ url_for('static', filename='images/image.png') }}" alt="Hadaf College Logo">
+                </div>
+
+                <div>
+                    <h3>Hadaf College</h3>
+                    <span>LOST & FOUND PORTAL</span>
+                </div>
+
+            </div>
+
+
+            <!-- Portal Description -->
+
+            <div class="footer-description">
+
+                <h4>About the Portal</h4>
+
+                <p>
+                    A dedicated platform for the Hadaf College community
+                    to report, discover, and recover lost belongings.
+                </p>
+
+            </div>
+
+
+            <!-- Portal Links -->
+
+            <div class="footer-links">
+
+                <h4>Quick Links</h4>
+
+                {% if current_user.is_authenticated %}
+
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('items') }}">Lost & Found</a>
+                <a href="{{ url_for('my_reports') }}">My Reports</a>
+
+                {% else %}
+
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+
+                {% endif %}
+
+            </div>
+
         </div>
-        <span>© {{ 2027 }} Hadaf College. All rights reserved.</span>
+
+
+        <!-- Footer Bottom -->
+
+        <div class="footer-bottom">
+
+            <span>
+                &copy; 2027 Hadaf College. All rights reserved.
+            </span>
+
+            <span>
+                Developed for the Hadaf College Community
+            </span>
+
+        </div>
+
     </footer>
 
 </body>
